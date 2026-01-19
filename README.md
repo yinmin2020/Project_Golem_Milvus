@@ -5,55 +5,130 @@
 **A 3D interface for visualizing RAG (Retrieval-Augmented Generation) memory structures in real-time.**
 
 ## 🧠 What is this?
-Project Golem is an experiment in **visualizing semantic space**. Instead of treating a Vector Database as a black box, Golem projects high-dimensional embeddings (768d) down to a 3D interactive "cortex."
+
+Project Golem is an experiment in **visualizing semantic space**. Instead of treating a Vector Database as a black box, Golem projects high-dimensional embeddings (1536d via OpenAI) down to a 3D interactive "cortex."
 
 When you query the system, it doesn't just return text—it "lights up" the specific neural pathways related to your query, allowing you to visually debug and understand how your AI associates concepts.
 
 ## 🛠️ Tech Stack
-* **Embeddings:** Google `embedding-gemma-300m` (via `sentence-transformers`)
-* **Dimensionality Reduction:** UMAP (Uniform Manifold Approximation and Projection)
-* **Vector Database:** LanceDB (for storage), local NumPy (for fast cosine sim)
-* **Frontend:** Three.js & WebGL
-* **Backend:** Flask (Python)
+
+| Component | Technology |
+|-----------|------------|
+| **Embeddings** | OpenAI `text-embedding-3-small` (1536 dimensions) |
+| **Vector Database** | Milvus (localhost:19530) |
+| **Dimensionality Reduction** | UMAP (1536d → 3d) |
+| **Frontend** | Three.js & WebGL |
+| **Backend** | Flask (Python) |
 
 ## 🚀 Quick Start
 
-### 1. Install Dependencies
+### 1. Start Milvus
+
+```bash
+docker run -d -p 19530:19530 milvusdb/milvus:latest
+```
+
+### 2. Set OpenAI API Key
+
+```bash
+export OPENAI_API_KEY='sk-your-key-here'
+```
+
+### 3. Prepare Your Data
+
+Create a `data/` folder and put your markdown files there:
+
+```bash
+mkdir -p data
+cp your-doc.md data/
+```
+
+Example structure:
+```
+data/
+├── doc1.md           # Category: "default"
+├── notes.md          # Category: "default"
+└── docs/
+    └── guide.md      # Category: "docs"
+```
+
+### 4. Install Dependencies
+
 ```bash
 pip install -r requirements.txt
 ```
-2. The Ingest (Build the Brain)
-This script scrapes Wikipedia for 20 distinct scientific domains, vectorizes them using Gemma, and maps them to 3D space.
+
+### 5. Build the Cortex
+
 ```bash
 python ingest.py
 ```
-Note: This creates golem_cortex.json and golem_vectors.npy. This process requires a GPU (MPS on Mac) for speed.
 
-3. The Server (Wake the Golem)
-Start the neural server to handle queries and serve the frontend.
+This will:
+- Load all `.md` files from `data/`
+- Generate embeddings via OpenAI
+- Calculate 3D positions with UMAP
+- Store vectors in Milvus
+- Save visualization data to `golem_cortex.json`
+
+### 6. Start the Server
+
 ```bash
 python GolemServer.py
 ```
-4. Visualize
-Open your browser to: http://localhost:8000
 
-🕹️ Controls
-Left Click + Drag: Rotate Camera
+### 7. Visualize
 
-Right Click + Drag: Pan
+Open http://localhost:8000 in your browser.
 
-Scroll: Zoom
+## 🕹️ Controls
 
-Query Bar: Type a concept (e.g., "Julius Caesar") and hit Enter to see the brain fire.
+| Action | Control |
+|--------|---------|
+| Rotate Camera | Left Click + Drag |
+| Pan | Right Click + Drag |
+| Zoom | Scroll |
+| Query Brain | Type in search bar + Enter |
 
-⚙️ Customization
-To change the "knowledge lobes," edit the TARGETS dictionary in ingest.py. You can point this at your own PDF folders, Obsidian vaults, or other datasets.
+## 📁 Data Folder
 
-🤝 Integrating with Qdrant/Pinecone
-To use an external Vector DB:
+The `data/` folder is where you put your knowledge base:
 
-Fetch all vectors from your collection.
+- **Flat structure**: All files in `data/` get the category "default"
+- **Nested structure**: Files in subfolders get categorized by folder name
 
-Pass them through UMAP to generate the golem_cortex.json map.
+Different categories are rendered in different colors for easy visual distinction.
 
-Update server.py to query your endpoint instead of the local NumPy matrix.
+## ⚙️ Configuration
+
+Edit these variables in `ingest.py`:
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `DATA_DIR` | `"./data"` | Where to load markdown files |
+| `MILVUS_URI` | `"http://localhost:19530"` | Milvus server address |
+| `COLLECTION_NAME` | `"golem_memories"` | Milvus collection name |
+| `OPENAI_BASE_URL` | `"https://api.openai.com/v1"` | OpenAI API endpoint |
+| `OPENAI_EMBEDDING_MODEL` | `"text-embedding-3-small"` | Embedding model |
+
+## 🎨 How It Works
+
+```
+Your Markdown Files
+        ↓
+   [Chunk into 800 char pieces]
+        ↓
+   [OpenAI Embedding → 1536d vectors]
+        ↓
+   [UMAP → 3D coordinates]
+        ↓
+   [KNN → Find connections]
+        ↓
+   Milvus + golem_cortex.json
+        ↓
+   [Three.js Visualization]
+```
+
+## License
+
+Apache 2.0

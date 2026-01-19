@@ -1,10 +1,8 @@
 flask
 flask-cors
-sentence-transformers
-lancedb
-wikipedia-api
+openai
+pymilvus
 langchain-text-splitters
 umap-learn
 scikit-learn
 numpy
-torch
