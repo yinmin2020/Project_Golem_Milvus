@@ -1,3 +1,5 @@
+
+
 ![Project Golem Demo](Golem.gif)
 
 # Project Golem: Neural Memory Visualizer
@@ -76,6 +78,8 @@ This will:
 ```bash
 python GolemServer.py
 ```
+
+The server exits if `golem_cortex.json` or `index.html` is missing.
 
 ### 7. Visualize
 
